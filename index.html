@@ -40,12 +40,46 @@ section{position:relative;padding:48px 18px;max-width:640px;margin:auto}
   <div style="font-weight:700;font-size:1.1rem">With love, <span style="color:var(--pink)">Raushan Gupta</span> 💖</div>
   <div id="count"></div>
   <div class="row">
-    <button id="boom">🧨 Blast Crackers</button>
+    <button id="boom">🧨 Phodo crackers</button>
     <button id="next" style="background:var(--cyan)">💌 Next wish</button>
     <button id="music" style="background:var(--pink)" aria-pressed="false">🎵 Play song</button>
   </div>
   <small>Tap anywhere for more blasts. Song and sound start after your first tap.</small>
   <a href="#game" id="goGame" style="color:var(--lime);font-weight:700">🎮 Play the game ↓</a>
+</section>
+
+<style>
+#snap{width:min(300px,80%);margin:auto;background:#fff;color:#14083a;padding:12px 12px 8px;border-radius:6px;transform:rotate(-4deg);box-shadow:0 0 0 4px var(--pink),0 18px 40px #0009;transition:transform .15s;position:relative;cursor:pointer}
+#snap::before{content:"";position:absolute;top:-14px;left:50%;width:100px;height:28px;margin-left:-50px;background:#c6ff3dcc;transform:rotate(3deg)}
+#snap img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+#snap p{font:700 1.05rem 'Space Grotesk',sans-serif;margin:10px 0 4px}
+</style>
+<section>
+  <div id="snap"><img src="photo.svg" alt="Fireworks over a city skyline with 2027"><p>2027 ki pehli memory 📸<br>— Raushan Gupta</p></div>
+</section>
+
+<style>
+#scratchBox{position:relative;height:150px;border-radius:16px;overflow:hidden;background:var(--lime);color:#14083a;display:flex;align-items:center;justify-content:center;padding:14px;font-weight:700;font-size:1.15rem}
+#foil{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#wish{width:100%;font:inherit;padding:13px 16px;border-radius:99px;border:2px solid var(--cyan);background:#0d0628;color:#fff;margin-bottom:14px;text-align:center}
+.lantern{position:fixed;bottom:-130px;z-index:6;pointer-events:none;width:100px;padding:18px 8px;border-radius:45% 45% 25% 25%;background:linear-gradient(#ffe27a,#ff7a3d);box-shadow:0 0 30px #ffb23f;color:#3a1400;font-weight:700;font-size:.8rem;overflow-wrap:anywhere;animation:rise 7s ease-in forwards}
+@keyframes rise{to{transform:translate(40px,-120vh) rotate(8deg)}}
+</style>
+<section>
+  <div class="card">
+    <h2>🎟️ Secret scratch card</h2>
+    <p>Ragdo ise, something's hiding 👀</p>
+    <div id="scratchBox"><span>Raushan says: 2027 mein tumhari har wish "seen" nahi, "done" ho 💚</span><canvas id="foil" aria-label="Scratch to reveal"></canvas></div>
+    <button id="reveal" style="margin-top:14px">Just reveal it</button>
+  </div>
+</section>
+<section>
+  <div class="card">
+    <h2>🏮 Send a wish to the sky</h2>
+    <input id="wish" maxlength="40" placeholder="Type your 2027 wish" aria-label="Your wish">
+    <button id="fly">Udao lantern</button>
+    <p id="sent" aria-live="polite">Only you can see it. Pinky promise 🤙</p>
+  </div>
 </section>
 
 <style>
@@ -178,6 +212,28 @@ function finish(){
 }
 $('start').onclick=()=>{fit();px=gw/2;items=[];score=0;spawn=0;last=performance.now();end=Date.now()+30000;playing=true;$('score').textContent=0;$('over').hidden=true;cv.focus({preventScroll:true});requestAnimationFrame(step)};
 addEventListener('resize',()=>{if(playing)fit()});
+/* polaroid tilt */
+const snap=$('snap');
+snap.onpointermove=e=>{const r=snap.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;snap.style.transform=`perspective(600px) rotateY(${x*24}deg) rotateX(${-y*24}deg) scale(1.04)`};
+snap.onpointerleave=()=>snap.style.transform='';
+snap.onclick=()=>volley(5);
+
+/* scratch card */
+const foil=$('foil'),fx=foil.getContext('2d');let done=false,moves=0;
+function paint(){if(done)return;foil.width=foil.clientWidth;foil.height=foil.clientHeight;
+  fx.fillStyle='#8a7bd8';fx.fillRect(0,0,foil.width,foil.height);
+  fx.fillStyle='#fff';fx.font='700 20px sans-serif';fx.textAlign='center';fx.fillText('✨ SCRATCH HERE ✨',foil.width/2,foil.height/2+7)}
+function open_(){done=true;foil.hidden=true;$('reveal').hidden=true;volley(6)}
+foil.onpointerdown=foil.onpointermove=e=>{if(done||!(e.buttons||e.pointerType==='touch'))return;
+  const r=foil.getBoundingClientRect();fx.globalCompositeOperation='destination-out';fx.beginPath();fx.arc(e.clientX-r.left,e.clientY-r.top,24,0,7);fx.fill();
+  if(++moves>45)open_()};
+$('reveal').onclick=open_;paint();addEventListener('resize',paint);
+
+/* lanterns */
+$('fly').onclick=()=>{const t=$('wish').value.trim()||'Good vibes ✨',l=document.createElement('div');
+  l.className='lantern';l.textContent=t;l.style.left=10+Math.random()*55+'vw';document.body.append(l);
+  setTimeout(()=>{l.remove();volley(3)},calm?1500:7000);$('wish').value='';$('sent').textContent='Sent to the universe 🚀'};
+
 $('goGame').onclick=e=>{e.preventDefault();$('game').scrollIntoView()};
 </script>
 </body>
