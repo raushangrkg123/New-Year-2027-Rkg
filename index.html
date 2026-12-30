@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Happy New Year 2027, Bestie</title>
+<meta name="claude:search" content="A New Year 2027 greeting page where crackers burst on opening and on every tap, with Gen Z wishes, a countdown and a fortune button. It includes a 30 second catching game called Vibe Catcher. Neon night-sky look.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@400;700&display=swap">
+<style>
+:root{--bg:#0d0628;--ink:#fff;--pink:#ff3ea5;--lime:#c6ff3d;--cyan:#38e8ff;--card:#1b1045}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;text-align:center;overflow-x:hidden}
+h1,h2,.big{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.1}
+button{font:700 1rem 'Space Grotesk',system-ui,sans-serif;border:0;border-radius:99px;padding:14px 22px;cursor:pointer;background:var(--lime);color:#14083a;box-shadow:0 5px 0 #0006}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #0006}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+section{position:relative;padding:48px 18px;max-width:640px;margin:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5"></canvas>
+
+<style>
+#hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px}
+#hero h1{font-size:clamp(2.4rem,11vw,4.6rem);margin:0;text-shadow:4px 4px 0 var(--pink)}
+#year{font-size:clamp(5rem,28vw,11rem);color:var(--lime);text-shadow:6px 6px 0 #6a2cff;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-2deg)}}
+.tag{background:var(--pink);padding:6px 14px;border-radius:8px;transform:rotate(-3deg);font-weight:700}
+#msg{font-size:1.15rem;min-height:5.2em;max-width:30ch;margin:0}
+#count{color:var(--cyan);font-weight:700;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+</style>
+<section id="hero">
+  <div class="tag" id="to">POV: you survived 2026 😮‍💨</div>
+  <h1>HAPPY<br>NEW YEAR</h1>
+  <div class="big" id="year">2027</div>
+  <p id="msg">No cap, may your 2027 be main character energy only ✨</p>
+  <div id="count"></div>
+  <div class="row">
+    <button id="boom">🧨 Phodo crackers</button>
+    <button id="next" style="background:var(--cyan)">💌 Next wish</button>
+  </div>
+  <small>Tap anywhere for more blasts. Sound starts after your first tap.</small>
+  <a href="#game" id="goGame" style="color:var(--lime);font-weight:700">🎮 Play the game ↓</a>
+</section>
+
+<style>
+.card{background:var(--card);border:2px solid var(--pink);border-radius:22px;padding:22px}
+#fortune{min-height:3.2em;font-size:1.2rem;font-weight:700;color:var(--lime)}
+</style>
+<section>
+  <div class="card">
+    <h2>🔮 Your 2027 aura</h2>
+    <p id="fortune">Press the button. The universe is typing…</p>
+    <button id="aura">Check my aura</button>
+  </div>
+</section>
+
+<style>
+#arena{position:relative;width:100%;height:420px;border-radius:22px;background:linear-gradient(#24105c,#0f0830);border:2px solid var(--cyan);overflow:hidden;touch-action:none;user-select:none}
+#game canvas{width:100%;height:100%;display:block}
+#over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:#0d0628cc}
+#over[hidden]{display:none}
+.hud{display:flex;justify-content:space-between;font-weight:700;margin:0 4px 10px}
+</style>
+<section id="game">
+  <h2>🎮 Vibe Catcher</h2>
+  <p>Drag to move. Catch 💸 ❤️ ✨ 🍕. Dodge 🚩 📚 💔.</p>
+  <div class="hud"><span>Aura: <b id="score">0</b></span><span>⏱ <b id="time">30</b>s</span><span>Best: <b id="best">0</b></span></div>
+  <div id="arena">
+    <canvas id="play" tabindex="0" aria-label="Game area. Use left and right arrow keys or drag."></canvas>
+    <div id="over"><div class="big" id="result">Ready, bestie?</div><button id="start">Start game</button></div>
+  </div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id), pick=a=>a[Math.random()*a.length|0];
+const colors=['#ff3ea5','#c6ff3d','#38e8ff','#ffd23f','#b37bff','#ff7a3d'];
+
+/* personalised name from link, e.g. ...#Priya */
+const name=location.hash.slice(1).replace(/[^a-z0-9-]/gi,'').replace(/-/g,' ').slice(0,24);
+if(name && name!=='game') $('to').textContent='Yo '+name+', this one\'s for you 🫶';
+
+/* sound */
+let ac;
+addEventListener('pointerdown',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}},true);
+function bang(){
+  if(!ac||ac.state!=='running')return;
+  const n=ac.sampleRate*.4,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=b;f.type='lowpass';f.frequency.value=600+Math.random()*2000;g.gain.value=.35;
+  s.connect(f).connect(g).connect(ac.destination);s.start();
+}
+
+/* crackers */
+const sky=$('sky'),sx=sky.getContext('2d');let W,H,parts=[],rockets=[];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function size(){const r=devicePixelRatio||1;W=innerWidth;H=innerHeight;sky.width=W*r;sky.height=H*r;sx.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',size);size();
+function burst(x,y){
+  const c=pick(colors),c2=pick(colors),n=calm?25:80;
+  for(let i=0;i<n;i++){const a=Math.random()*6.283,v=Math.random()*5+1;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:i%3?c:c2})}
+  bang();
+}
+function rocket(){rockets.push({x:W*(.1+Math.random()*.8),y:H,ty:H*(.1+Math.random()*.4),c:pick(colors)})}
+function volley(n){for(let i=0;i<n;i++)setTimeout(rocket,i*180)}
+function draw(){
+  sx.globalCompositeOperation='destination-out';sx.fillStyle='rgba(0,0,0,.22)';sx.fillRect(0,0,W,H);
+  sx.globalCompositeOperation='source-over';
+  rockets=rockets.filter(r=>{r.y-=11;sx.fillStyle=r.c;sx.fillRect(r.x-2,r.y,4,12);if(r.y<=r.ty){burst(r.x,r.y);return false}return true});
+  parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.07;p.vx*=.98;p.l-=.016;
+    if(p.l<=0)return false;sx.globalAlpha=p.l;sx.fillStyle=p.c;sx.beginPath();sx.arc(p.x,p.y,2.4,0,7);sx.fill();return true});
+  sx.globalAlpha=1;requestAnimationFrame(draw);
+}
+draw();
+volley(calm?2:8);
+let playing=false;
+setInterval(()=>{if(!playing&&!document.hidden&&!calm)rocket()},1300);
+addEventListener('pointerdown',e=>{if(!e.target.closest('button,a,#arena'))burst(e.clientX,e.clientY)});
+$('boom').onclick=()=>volley(10);
+
+/* wishes */
+const wishes=['No cap, may your 2027 be main character energy only ✨','Bestie, 2027 mein only green flags. Red flags ko block 🚩🚫','May your bank balance go brrr and your screen time go down 💸','Delulu is the solulu. Manifest karo, ho jayega 🕯️','Sleep schedule fix ho jaye… okay that one is a stretch 😭','W friends, W food, W vibes. L ko 2026 mein chhod do 🫡','Glow up so hard your ex needs sunglasses 😎','Rizz level: 2027. Overthinking level: 0. Slay 💅'];
+let w=0;
+$('next').onclick=()=>{w=(w+1)%wishes.length;$('msg').textContent=wishes[w];volley(2)};
+const auras=['+1000 aura. You ate and left no crumbs 👑','Soft life era unlocked 🧘','Paisa incoming. Act surprised 💰','Main character arc starts in January 🎬','Situationship ends, real one enters 💘','Academic/career comeback. It\'s giving topper 📈','Travel reels, but this time the trip actually happens ✈️','Unbothered. Moisturised. In your lane 🧴'];
+$('aura').onclick=()=>{$('fortune').textContent=pick(auras);volley(3)};
+
+/* countdown */
+const ny=new Date(2027,0,1).getTime();
+function tick(){let s=Math.floor((ny-Date.now())/1000);
+  $('count').textContent=s>0?`⏳ ${s/86400|0}d ${s%86400/3600|0}h ${s%3600/60|0}m ${s%60}s to 2027`:'🎉 2027 is LIVE. Let\'s gooo!'}
+tick();setInterval(tick,1000);
+
+/* game */
+const cv=$('play'),g=cv.getContext('2d');let gw,gh,px,items,score,end,spawn,last,best=0;
+try{best=+localStorage.getItem('vibeBest')||0}catch(e){}
+$('best').textContent=best;
+function fit(){const r=devicePixelRatio||1;gw=cv.clientWidth;gh=cv.clientHeight;cv.width=gw*r;cv.height=gh*r;g.setTransform(r,0,0,r,0,0)}
+function move(e){const r=cv.getBoundingClientRect();px=Math.max(24,Math.min(gw-24,e.clientX-r.left))}
+cv.addEventListener('pointerdown',move);cv.addEventListener('pointermove',move);
+addEventListener('keydown',e=>{if(!playing)return;const d={ArrowLeft:-32,ArrowRight:32}[e.key];if(d){e.preventDefault();px=Math.max(24,Math.min(gw-24,px+d))}});
+function step(t){
+  if(!playing)return;
+  const dt=Math.min((t-last)/16.7,3)||1;last=t;
+  const left=Math.max(0,(end-Date.now())/1000);$('time').textContent=Math.ceil(left);
+  if(t>spawn){spawn=t+420-(30-left)*6;const bad=Math.random()<.3;
+    items.push({x:24+Math.random()*(gw-48),y:-20,bad,e:pick(bad?['🚩','📚','💔']:['💸','❤️','✨','🍕']),v:3+Math.random()*2+(30-left)/9})}
+  g.clearRect(0,0,gw,gh);g.textAlign='center';g.textBaseline='middle';
+  items=items.filter(i=>{i.y+=i.v*dt;g.font='34px serif';g.fillStyle='#fff';g.fillText(i.e,i.x,i.y);
+    if(Math.abs(i.y-(gh-40))<26&&Math.abs(i.x-px)<40){score=Math.max(0,score+(i.bad?-20:10));$('score').textContent=score;if(i.bad)bang();return false}
+    return i.y<gh+30});
+  g.font='52px serif';g.fillText('😎',px,gh-36);
+  if(left<=0)return finish();
+  requestAnimationFrame(step);
+}
+function finish(){
+  playing=false;
+  if(score>best){best=score;try{localStorage.setItem('vibeBest',best)}catch(e){}}
+  $('best').textContent=best;
+  const t=score>=400?'GOATED 🐐':score>=250?'W player 🔥':score>=100?'Mid, but cute 😌':'Skill issue 💀';
+  $('result').textContent=`${t} Aura: ${score}`;$('start').textContent='Run it back';$('over').hidden=false;volley(6);
+}
+$('start').onclick=()=>{fit();px=gw/2;items=[];score=0;spawn=0;last=performance.now();end=Date.now()+30000;playing=true;$('score').textContent=0;$('over').hidden=true;cv.focus({preventScroll:true});requestAnimationFrame(step)};
+addEventListener('resize',()=>{if(playing)fit()});
+$('goGame').onclick=e=>{e.preventDefault();$('game').scrollIntoView()};
+</script>
+</body>
+</html>
